@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Type Effectiveness</title>
+  <style>
+    /* ========== RESET & GLOBAL ========== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      background: #ffffff;
+      color: #222;
+      padding: 2rem;
+    }
+
+    /* ========== LAYOUT: CENTER ALL PAGES ========== */
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* Hide all pages by default; show active one */
+    .page {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    .page.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* ========== BACK BUTTON ========== */
+    .back-link {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      padding: 0.5rem 1rem;
+      color: #e67e22;
+      text-decoration: none;
+      font-weight: 600;
+      border-radius: 8px;
+      transition: background 0.2s, color 0.2s;
+    }
+    .back-link:hover {
+      background: rgba(230, 126, 34, 0.12);
+      color: #d35400;
+    }
+
+    /* ========== HOMEPAGE ========== */
+    .home-logo {
+      display: block;
+      margin: 0 auto 1rem;
+      width: 80px;
+      height: 80px;
+    }
+    .home-title {
+      text-align: center;
+      font-size: 1.75rem;
+      margin-bottom: 2rem;
+      color: #333;
+    }
+
+    .home-buttons {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+
+    /* Large orange buttons: rounded, equal width in row */
+    .home-btn {
+      flex: 1 1 0;
+      min-width: 140px;
+      max-width: 220px;
+      padding: 1.25rem 1rem;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+      color: #fff;
+      background: #e67e22;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    .home-btn:hover {
+      background: #d35400;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(230, 126, 34, 0.35);
+    }
+    .home-btn:active {
+      transform: translateY(0);
+    }
+
+    /* ========== DEFENDING & ATTACKING PAGES (type grids + results) ========== */
+    .page-defending .section-title,
+    .page-attacking .section-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Instructions */
+    .attacking-instructions {
+      margin-bottom: 0.5rem;
+      color: #555;
+    }
+    .library-list-subtitle {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 0;
+      margin-bottom: 1rem;
+    }
+
+    /* 18 type buttons in a grid */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .type-btn {
+      padding: 0.6rem 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+      border: 2px solid transparent;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .type-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .type-btn.selected {
+      border-color: #222;
+      box-shadow: 0 0 0 3px rgba(0,0,0,0.2);
+    }
+
+    /* Results section: 4 boxes */
+    .results-section {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #eee;
+    }
+
+    .result-category {
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 12px;
+      background: #f8f8f8;
+      border-left: 4px solid #ccc;
+    }
+    .result-category.h4x { border-left-color: #27ae60; background: #e8f8f0; }
+    .result-category.h2x { border-left-color: #2ecc71; background: #e8f8f0; }
+    .result-category.h1x { border-left-color: #7f8c8d; background: #ecf0f1; }
+    .result-category.h05x { border-left-color: #e67e22; background: #fef5ee; }
+    .result-category.h0x { border-left-color: #e74c3c; background: #fdeaea; }
+
+    .result-category h3 {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+      color: #333;
+    }
+    .result-category .types {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .result-category .type-pill {
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+    .result-category .none {
+      color: #888;
+      font-style: italic;
+    }
+
+    /* ========== TYPE CHART PAGE ========== */
+    .chart-wrap {
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+
+    .type-chart-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      min-width: 700px;
+    }
+    .type-chart-table th,
+    .type-chart-table td {
+      border: 1px solid #ddd;
+      padding: 0.35rem 0.25rem;
+      text-align: center;
+      min-width: 32px;
+    }
+    .type-chart-table th {
+      background: #f5f5f5;
+      font-weight: 600;
+      color: #333;
+    }
+    .type-chart-table .row-label {
+      text-align: left;
+      padding-left: 0.5rem;
+      font-weight: 600;
+      color: #333;
+      position: sticky;
+      left: 0;
+      background: #fff;
+      z-index: 1;
+    }
+    .type-chart-table .cell-2 { background: #a8e6cf; color: #0d5c36; font-weight: 700; }
+    .type-chart-table .cell-1 { background: #fff; color: #333; }
+    .type-chart-table .cell-05 { background: #ffd9b3; color: #994d00; font-weight: 600; }
+    .type-chart-table .cell-0 { background: #f5b7b1; color: #922b21; font-weight: 700; }
+
+    /* ========== TEAM COVERAGE PAGE ========== */
+    .team-instructions {
+      margin-bottom: 1.5rem;
+      color: #555;
+      font-size: 0.95rem;
+    }
+
+    .team-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 2rem;
+    }
+
+    .team-slots {
+      margin-bottom: 2rem;
+    }
+    .team-slots h3 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      color: #333;
+    }
+    .team-slot-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      min-height: 44px;
+      padding: 0.75rem;
+      background: #f8f8f8;
+      border-radius: 12px;
+      border: 2px dashed #ddd;
+    }
+    .team-slot {
+      padding: 0.4rem 0.85rem;
+      border-radius: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .team-slot .remove {
+      background: rgba(0,0,0,0.2);
+      border: none;
+      color: #fff;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.9rem;
+      line-height: 1;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+    .team-slot .remove:hover {
+      background: rgba(0,0,0,0.4);
+    }
+
+    .coverage-results {
+      margin-top: 1.5rem;
+    }
+    .coverage-block {
+      margin-bottom: 1.5rem;
+      padding: 1.25rem;
+      border-radius: 12px;
+      background: #f8f8f8;
+      border-left: 4px solid #ccc;
+    }
+    .coverage-block.weak-to { border-left-color: #e74c3c; background: #fdeaea; }
+    .coverage-block.strong-against { border-left-color: #27ae60; background: #e8f8f0; }
+    .coverage-block h3 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      color: #333;
+    }
+    .coverage-block .types {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .coverage-block .type-pill {
+      padding: 0.35rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+    }
+    .coverage-block .none {
+      color: #888;
+      font-style: italic;
+    }
+
+    /* ========== POKÉMON LIBRARY ========== */
+    .library-view { display: none; }
+    .library-view.active { display: block; }
+
+    .library-game-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin: 2rem 0;
+    }
+    .library-game-btn {
+      padding: 1.25rem 2.5rem;
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #fff;
+      background: #e67e22;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    .library-game-btn:hover {
+      background: #d35400;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(230, 126, 34, 0.35);
+    }
+
+    .library-search-wrap {
+      margin: 1rem 0 1.5rem;
+    }
+    .library-search {
+      width: 100%;
+      max-width: 400px;
+      margin: 0 auto;
+      display: block;
+      padding: 0.75rem 1rem;
+      font-size: 1rem;
+      border: 2px solid #ddd;
+      border-radius: 12px;
+      background: #fff;
+    }
+    .library-search:focus {
+      outline: none;
+      border-color: #e67e22;
+    }
+
+    .library-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0.5rem;
+      max-height: 60vh;
+      overflow-y: auto;
+      margin-top: 1rem;
+    }
+    .library-list-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      background: #f8f8f8;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.05s;
+      text-decoration: none;
+      color: #222;
+    }
+    .library-list-item:hover {
+      background: #eee;
+      transform: translateY(-1px);
+    }
+    .library-list-item .name { font-weight: 600; text-transform: capitalize; }
+    .library-list-item .types { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+
+    .library-detail-layout {
+      display: flex;
+      gap: 2rem;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+    .library-detail-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .library-form-sidebar {
+      flex-shrink: 0;
+      width: 200px;
+      padding: 1rem;
+      background: #f8f8f8;
+      border-radius: 12px;
+      border: 1px solid #eee;
+    }
+    .library-form-sidebar-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #333;
+      margin-bottom: 0.75rem;
+    }
+    .library-form-option {
+      display: block;
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: left;
+      color: #222;
+      background: #fff;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .library-form-option:hover {
+      border-color: #e67e22;
+      background: #fff8f3;
+    }
+    .library-form-option.active {
+      border-color: #e67e22;
+      background: rgba(230, 126, 34, 0.12);
+      color: #c0392b;
+    }
+
+    .library-detail-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .library-detail-img {
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+      margin-bottom: 0.5rem;
+    }
+    .library-detail-name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      color: #333;
+    }
+    /* Type pills: horizontal, centered, same colors as Attacking/Defending, non-clickable */
+    .library-detail-types {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 0.75rem;
+    }
+    .library-detail-type-pill {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      border-radius: 20px;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .library-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      border-bottom: 2px solid #eee;
+    }
+    .library-tab {
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #666;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .library-tab:hover { color: #e67e22; }
+    .library-tab.active { color: #e67e22; border-bottom-color: #e67e22; }
+
+    .library-panel { display: none; }
+    .library-panel.active { display: block; }
+
+    .library-stats-table {
+      width: 100%;
+      max-width: 360px;
+      margin: 0 auto;
+      border-collapse: collapse;
+    }
+    .library-stats-table th,
+    .library-stats-table td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    .library-stats-table th { color: #555; font-weight: 600; }
+    .library-stats-table .bst-row { font-weight: 700; background: #f8f8f8; }
+
+    .library-moves-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .library-moves-search {
+      min-width: 160px;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .library-moves-type {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .library-moves-category {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .library-moves-cat-btn {
+      padding: 0.4rem 0.7rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #555;
+    }
+    .library-moves-cat-btn:hover { background: #f0f0f0; }
+    .library-moves-cat-btn.active {
+      background: #e67e22;
+      color: #fff;
+      border-color: #e67e22;
+    }
+    .library-moves-section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #333;
+      margin: 1rem 0 0.5rem;
+      padding-bottom: 0.25rem;
+    }
+    .library-moves-section-title:first-of-type { margin-top: 0; }
+    .library-move-card.gmax-card { border-left-width: 5px; border-left-color: #9b59b6; }
+    .library-moves-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.5rem;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .library-move-card {
+      padding: 0.5rem 0.75rem;
+      background: #f8f8f8;
+      border-radius: 8px;
+      border-left: 4px solid #ccc;
+      font-size: 0.9rem;
+    }
+    .library-move-card .move-name { font-weight: 600; text-transform: capitalize; }
+    .library-move-card .move-meta { color: #666; font-size: 0.85rem; margin-top: 0.25rem; }
+
+    .library-loading { text-align: center; color: #666; padding: 2rem; }
+    .library-error { color: #e74c3c; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ========== HOMEPAGE ========== -->
+    <section id="page-home" class="page active">
+      <svg class="home-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="50" cy="50" r="45" fill="#fff" stroke="#333" stroke-width="4"/>
+        <path d="M50 5 L50 95" stroke="#333" stroke-width="4" fill="none"/>
+        <circle cx="50" cy="50" r="12" fill="#333"/>
+        <circle cx="50" cy="50" r="8" fill="#fff"/>
+        <path d="M5 50 A45 45 0 0 1 95 50" fill="#e74c3c"/>
+        <path d="M95 50 A45 45 0 0 1 5 50" fill="#f5f5f5"/>
+      </svg>
+      <h1 class="home-title">Pokémon Type Effectiveness</h1>
+      <div class="home-buttons">
+        <button type="button" class="home-btn" data-page="team">Team Coverage</button>
+        <button type="button" class="home-btn" data-page="defending">Defending</button>
+        <button type="button" class="home-btn" data-page="attacking">Attacking</button>
+        <button type="button" class="home-btn" data-page="chart">Type Chart</button>
+        <button type="button" class="home-btn" data-page="library">Pokémon Library</button>
+      </div>
+    </section>
+
+    <!-- ========== DEFENDING PAGE: select 1–2 defending types, see which attacking types hit for 4×/2×/1×/0.5×/0× ========== -->
+    <section id="page-defending" class="page">
+      <a href="#" class="back-link" data-goto="home">← Back to Home</a>
+      <h2 class="home-title">Defending</h2>
+      <p class="attacking-instructions">Select <strong>one or two defending types</strong> below. Click a selected type again to deselect. Results show which attacking types deal each damage multiplier.</p>
+      <p class="section-title">Defending type(s)</p>
+      <div id="defending-type-grid" class="type-grid"></div>
+      <div id="defending-results" class="results-section"></div>
+    </section>
+
+    <!-- ========== ATTACKING PAGE: select one attacking type, see which defending types take 4×/2×/1×/0.5×/0× (Attacking → Defending) ========== -->
+    <section id="page-attacking" class="page">
+      <a href="#" class="back-link" data-goto="home">← Back to Home</a>
+      <h2 class="home-title">Attacking</h2>
+      <p class="attacking-instructions">Select <strong>one attacking type</strong> below. Results show what that type is strong or weak against: which defending types take 4×, 2×, 1×, 0.5×, or 0× damage. (Damage is Attacking type → Defending type.)</p>
+      <p class="section-title">Attacking type</p>
+      <div id="attacking-type-grid" class="type-grid"></div>
+      <div id="attacking-results" class="results-section"></div>
+    </section>
+
+    <!-- ========== TYPE CHART PAGE ========== -->
+    <section id="page-chart" class="page">
+      <a href="#" class="back-link" data-goto="home">← Back to Home</a>
+      <h2 class="home-title">Type Chart</h2>
+      <p class="attacking-instructions">Rows = attacking type, Columns = defending type. Cell = damage multiplier. Green = 2×, Orange = 0.5×, Red = 0×, White = 1×.</p>
+      <div class="chart-wrap">
+        <table class="type-chart-table" id="type-chart-table">
+          <thead id="chart-thead"></thead>
+          <tbody id="chart-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== POKÉMON LIBRARY: game select → list → detail (BST / Moves tabs) ========== -->
+    <section id="page-library" class="page">
+      <a href="#" class="back-link" data-goto="home">← Back to Home</a>
+      <h2 class="home-title">Pokémon Library</h2>
+
+      <!-- Game selection view -->
+      <div id="library-game-view" class="library-view active">
+        <p class="attacking-instructions" style="text-align: center;">Choose a game to view its Pokédex.</p>
+        <div class="library-game-buttons">
+          <button type="button" class="library-game-btn" data-game="sword">Pokémon Sword</button>
+          <button type="button" class="library-game-btn" data-game="shield">Pokémon Shield</button>
+        </div>
+      </div>
+
+      <!-- List view (search + Pokémon list) -->
+      <div id="library-list-view" class="library-view">
+        <a href="#" class="back-link" id="library-back-to-game">← Change game</a>
+        <p class="attacking-instructions" id="library-list-title">Pokémon list</p>
+        <p id="library-list-subtitle" class="library-list-subtitle">Includes Galar, Isle of Armor, Crown Tundra, and all Dynamax Adventures legendaries (e.g. Mewtwo, Lugia, Regis, Tapus, Ultra Beasts).</p>
+        <div class="library-search-wrap">
+          <input type="text" id="library-search" class="library-search" placeholder="Search Pokémon..." aria-label="Search Pokémon">
+        </div>
+        <div id="library-list" class="library-list"></div>
+        <p id="library-list-loading" class="library-loading" style="display: none;">Loading Pokémon...</p>
+      </div>
+
+      <!-- Detail view (image, name, types, form selector on right, tabs: BST / Moves) -->
+      <div id="library-detail-view" class="library-view">
+        <a href="#" class="back-link" id="library-back-to-list">← Back to list</a>
+        <div class="library-detail-layout">
+          <div class="library-detail-main">
+            <div id="library-detail-header" class="library-detail-header">
+              <img id="library-detail-img" class="library-detail-img" src="" alt="">
+              <h3 id="library-detail-name" class="library-detail-name"></h3>
+              <div id="library-detail-types" class="library-detail-types"></div>
+            </div>
+            <div class="library-tabs">
+              <button type="button" class="library-tab active" data-tab="bst">Page 1 – BST</button>
+              <button type="button" class="library-tab" data-tab="moves">Page 2 – Moves</button>
+            </div>
+            <div id="library-panel-bst" class="library-panel active">
+              <table class="library-stats-table" id="library-stats-table"></table>
+            </div>
+            <div id="library-panel-moves" class="library-panel">
+              <p id="library-moves-loading" class="library-loading" style="display: none;">Loading moves...</p>
+              <div id="library-moves-filters" class="library-moves-filters" style="display: none;">
+                <input type="text" id="library-moves-search" class="library-moves-search" placeholder="Search by name..." aria-label="Search moves by name">
+                <select id="library-moves-type" class="library-moves-type" aria-label="Filter by type">
+                  <option value="">All types</option>
+                </select>
+                <div class="library-moves-category" role="group" aria-label="Filter by category">
+                  <button type="button" class="library-moves-cat-btn active" data-category="">All</button>
+                  <button type="button" class="library-moves-cat-btn" data-category="physical">Physical</button>
+                  <button type="button" class="library-moves-cat-btn" data-category="special">Special</button>
+                  <button type="button" class="library-moves-cat-btn" data-category="status">Status</button>
+                </div>
+              </div>
+              <div id="library-moves-list" class="library-moves-list"></div>
+            </div>
+          </div>
+          <div id="library-form-sidebar" class="library-form-sidebar" style="display: none;">
+            <h4 class="library-form-sidebar-title">Forms</h4>
+            <div id="library-form-options"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== TEAM COVERAGE PAGE ========== -->
+    <section id="page-team" class="page">
+      <a href="#" class="back-link" data-goto="home">← Back to Home</a>
+      <h2 class="home-title">Team Coverage</h2>
+      <p class="team-instructions">Click types below to add them to your team (max 6). We'll show which types your team is weak to and strong against.</p>
+      <div class="team-slots">
+        <h3>Your team (click a type to add)</h3>
+        <div id="team-slot-list" class="team-slot-list"></div>
+      </div>
+      <p class="section-title">Add type</p>
+      <div id="team-type-grid" class="team-type-grid"></div>
+      <div id="coverage-results" class="coverage-results"></div>
+    </section>
+  </div>
+
+  <script>
+    // =============================================================================
+    // DATA: Official 18 types and Gen 6+ type effectiveness chart (Pokémon X/Y onward).
+    // Edit TYPE_LIST / TYPE_COLORS / EFFECTIVENESS to change types or balance.
+    // =============================================================================
+
+    const TYPE_LIST = [
+      'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+      'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+      'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+    ];
+
+    const TYPE_COLORS = {
+      Normal: '#A8A878',
+      Fire: '#F08030',
+      Water: '#6890F0',
+      Electric: '#F8D030',
+      Grass: '#78C850',
+      Ice: '#98D8D8',
+      Fighting: '#C03028',
+      Poison: '#A040A0',
+      Ground: '#E0C068',
+      Flying: '#A890F0',
+      Psychic: '#F85888',
+      Bug: '#A8B820',
+      Rock: '#B8A038',
+      Ghost: '#705898',
+      Dragon: '#7038F8',
+      Dark: '#705848',
+      Steel: '#B8B8D0',
+      Fairy: '#EE99AC'
+    };
+
+    // effectiveness[attacking][defending] = 2 | 1 | 0.5 | 0 (default 1)
+    const EFFECTIVENESS = {
+      Normal: { Rock: 0.5, Ghost: 0 },
+      Fire: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
+      Water: { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
+      Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
+      Grass: { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
+      Ice: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+      Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
+      Poison: { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
+      Ground: { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
+      Flying: { Electric: 0.5, Grass: 2, Fighting: 2, Bug: 2, Rock: 0.5, Steel: 0.5 },
+      Psychic: { Fighting: 2, Poison: 2, Psychic: 0.5, Steel: 0.5, Dark: 0 },
+      Bug: { Fire: 0.5, Grass: 2, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Psychic: 2, Ghost: 0.5, Dark: 2, Steel: 0.5, Fairy: 0.5 },
+      Rock: { Fire: 2, Ice: 2, Fighting: 0.5, Ground: 0.5, Flying: 2, Bug: 2, Steel: 0.5 },
+      Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
+      Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
+      Dark: { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
+      Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
+      Fairy: { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 }
+    };
+
+    // -----------------------------------------------------------------------------
+    // Get multiplier for one attacking type vs one defending type (1 = default)
+    // -----------------------------------------------------------------------------
+    function getMultiplier(attacking, defending) {
+      const row = EFFECTIVENESS[attacking];
+      if (!row || !defending) return 1;
+      return row[defending] !== undefined ? row[defending] : 1;
+    }
+
+    // For dual defending types: multiply the two multipliers (e.g. Grass+Steel vs Fire = 2*0.5 = 1)
+    function getMultiplierVsDefense(attacking, defendingList) {
+      if (!defendingList || defendingList.length === 0) return 1;
+      let mult = 1;
+      for (let i = 0; i < defendingList.length; i++) {
+        mult *= getMultiplier(attacking, defendingList[i]);
+      }
+      return mult;
+    }
+
+    // -----------------------------------------------------------------------------
+    // NAVIGATION: show one page, hide others. Home buttons and back links use
+    // data-page / data-goto to switch views without loading a new URL.
+    // -----------------------------------------------------------------------------
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(function (el) {
+        el.classList.remove('active');
+      });
+      const page = document.getElementById('page-' + pageId);
+      if (page) page.classList.add('active');
+    }
+
+    document.querySelectorAll('.home-btn[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        showPage(this.getAttribute('data-page'));
+      });
+    });
+    document.querySelectorAll('.back-link[data-goto]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        showPage(this.getAttribute('data-goto'));
+      });
+    });
+
+    // -----------------------------------------------------------------------------
+    // DEFENDING PAGE: User selects 1 or 2 defending types (click again to deselect).
+    // We bucket attacking types into: 4× Super Weak To, 2× Super Weak To, 1× Weak To,
+    // 0.5× Resistant To, 0× Immune To.
+    // -----------------------------------------------------------------------------
+    (function initDefendingPage() {
+      const grid = document.getElementById('defending-type-grid');
+      const resultsEl = document.getElementById('defending-results');
+      let selectedDefending = [];
+
+      TYPE_LIST.forEach(function (type) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'type-btn';
+        btn.textContent = type;
+        btn.style.background = TYPE_COLORS[type] || '#888';
+        btn.addEventListener('click', function () {
+          const idx = selectedDefending.indexOf(type);
+          if (idx >= 0) {
+            selectedDefending.splice(idx, 1);
+          } else if (selectedDefending.length < 2) {
+            selectedDefending.push(type);
+          }
+          grid.querySelectorAll('#defending-type-grid .type-btn').forEach(function (b, i) {
+            b.classList.toggle('selected', selectedDefending.indexOf(TYPE_LIST[i]) >= 0);
+          });
+          renderDefendingResults();
+        });
+        grid.appendChild(btn);
+      });
+
+      function renderDefendingResults() {
+        if (selectedDefending.length === 0) {
+          resultsEl.innerHTML = '<p class="attacking-instructions">Select one or two defending types above to see results.</p>';
+          return;
+        }
+
+        const byMult = { 4: [], 2: [], 1: [], 0.5: [], 0: [] };
+        TYPE_LIST.forEach(function (attacking) {
+          const mult = getMultiplierVsDefense(attacking, selectedDefending);
+          if (mult === 4) byMult[4].push(attacking);
+          else if (mult === 2) byMult[2].push(attacking);
+          else if (mult === 1) byMult[1].push(attacking);
+          else if (mult === 0.5) byMult[0.5].push(attacking);
+          else if (mult === 0) byMult[0].push(attacking);
+        });
+
+        function pill(type) {
+          return '<span class="type-pill" style="background:' + (TYPE_COLORS[type] || '#666') + '">' + type + '</span>';
+        }
+        function list(types) {
+          return types.length ? types.map(pill).join('') : '<span class="none">None</span>';
+        }
+
+        resultsEl.innerHTML =
+          '<div class="result-category h4x"><h3>4× Super Weak To</h3><div class="types">' + list(byMult[4]) + '</div></div>' +
+          '<div class="result-category h2x"><h3>2× Super Weak To</h3><div class="types">' + list(byMult[2]) + '</div></div>' +
+          '<div class="result-category h1x"><h3>Weak To</h3><div class="types">' + list(byMult[1]) + '</div></div>' +
+          '<div class="result-category h05x"><h3>Resistant To</h3><div class="types">' + list(byMult[0.5]) + '</div></div>' +
+          '<div class="result-category h0x"><h3>Immune To</h3><div class="types">' + list(byMult[0]) + '</div></div>';
+      }
+    })();
+
+    // -----------------------------------------------------------------------------
+    // ATTACKING PAGE: User selects ONE attacking type. We show DEFENDING types that
+    // take 4×, 2×, 1×, 0.5×, or 0× from it. Formula: getMultiplier(attacking, defending).
+    // This shows what the selected type is strong/weak against (offensive matchups).
+    // 4× only occurs vs dual-type defenders; for single defenders it will be "None".
+    // -----------------------------------------------------------------------------
+    (function initAttackingPage() {
+      const grid = document.getElementById('attacking-type-grid');
+      const resultsEl = document.getElementById('attacking-results');
+      let selectedAttacking = null;
+
+      TYPE_LIST.forEach(function (type) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'type-btn';
+        btn.textContent = type;
+        btn.style.background = TYPE_COLORS[type] || '#888';
+        btn.addEventListener('click', function () {
+          if (selectedAttacking === type) {
+            selectedAttacking = null;
+          } else {
+            selectedAttacking = type;
+          }
+          grid.querySelectorAll('#attacking-type-grid .type-btn').forEach(function (b, i) {
+            b.classList.toggle('selected', TYPE_LIST[i] === selectedAttacking);
+          });
+          renderAttackingResults();
+        });
+        grid.appendChild(btn);
+      });
+
+      function renderAttackingResults() {
+        if (!selectedAttacking) {
+          resultsEl.innerHTML = '<p class="attacking-instructions">Select one attacking type above to see what it is strong or weak against.</p>';
+          return;
+        }
+
+        // Attacking type → Defending type: for each defending type, get multiplier
+        const byMult = { 4: [], 2: [], 1: [], 0.5: [], 0: [] };
+        TYPE_LIST.forEach(function (defending) {
+          const mult = getMultiplier(selectedAttacking, defending);
+          if (mult === 4) byMult[4].push(defending);
+          else if (mult === 2) byMult[2].push(defending);
+          else if (mult === 1) byMult[1].push(defending);
+          else if (mult === 0.5) byMult[0.5].push(defending);
+          else if (mult === 0) byMult[0].push(defending);
+        });
+
+        function pill(type) {
+          return '<span class="type-pill" style="background:' + (TYPE_COLORS[type] || '#666') + '">' + type + '</span>';
+        }
+        function list(types) {
+          return types.length ? types.map(pill).join('') : '<span class="none">None</span>';
+        }
+
+        resultsEl.innerHTML =
+          '<div class="result-category h4x"><h3>4× Super Effective Against</h3><div class="types">' + list(byMult[4]) + '</div></div>' +
+          '<div class="result-category h2x"><h3>2× Super Effective Against</h3><div class="types">' + list(byMult[2]) + '</div></div>' +
+          '<div class="result-category h1x"><h3>Effective Against</h3><div class="types">' + list(byMult[1]) + '</div></div>' +
+          '<div class="result-category h05x"><h3>Not Very Effective Against</h3><div class="types">' + list(byMult[0.5]) + '</div></div>' +
+          '<div class="result-category h0x"><h3>No Effect Against</h3><div class="types">' + list(byMult[0]) + '</div></div>';
+      }
+    })();
+
+    // -----------------------------------------------------------------------------
+    // TYPE CHART PAGE: full 18×18 grid. Rows = attacking type, columns = defending
+    // type. Cell class (cell-2, cell-1, cell-05, cell-0) and color set in CSS.
+    // -----------------------------------------------------------------------------
+    (function initChartPage() {
+      const thead = document.getElementById('chart-thead');
+      const tbody = document.getElementById('chart-tbody');
+
+      const headerRow = document.createElement('tr');
+      headerRow.appendChild(document.createElement('th')); // corner
+      TYPE_LIST.forEach(function (t) {
+        const th = document.createElement('th');
+        th.textContent = t.slice(0, 3);
+        th.title = t;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+
+      TYPE_LIST.forEach(function (attacking) {
+        const tr = document.createElement('tr');
+        const rowLabel = document.createElement('th');
+        rowLabel.className = 'row-label';
+        rowLabel.textContent = attacking;
+        tr.appendChild(rowLabel);
+        TYPE_LIST.forEach(function (defending) {
+          const td = document.createElement('td');
+          const mult = getMultiplier(attacking, defending);
+          let cls = 'cell-1';
+          let text = '1×';
+          if (mult === 2) { cls = 'cell-2'; text = '2×'; }
+          else if (mult === 0.5) { cls = 'cell-05'; text = '½×'; }
+          else if (mult === 0) { cls = 'cell-0'; text = '0×'; }
+          td.className = cls;
+          td.textContent = text;
+          td.title = attacking + ' vs ' + defending + ': ' + mult + '×';
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+    })();
+
+    // -----------------------------------------------------------------------------
+    // TEAM COVERAGE PAGE: User adds up to 6 types (click to add, × to remove).
+    // Weak to = enemy attacking types that deal 2×+ to any of our types.
+    // Strong against = defending types that we deal 2×+ to with at least one type.
+    // -----------------------------------------------------------------------------
+    (function initTeamPage() {
+      const slotList = document.getElementById('team-slot-list');
+      const teamGrid = document.getElementById('team-type-grid');
+      const resultsEl = document.getElementById('coverage-results');
+      let team = [];
+
+      TYPE_LIST.forEach(function (type) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'type-btn';
+        btn.textContent = type;
+        btn.style.background = TYPE_COLORS[type] || '#888';
+        btn.addEventListener('click', function () {
+          if (team.length >= 6 || team.indexOf(type) >= 0) return;
+          team.push(type);
+          renderTeamSlots();
+          renderCoverage();
+        });
+        teamGrid.appendChild(btn);
+      });
+
+      function renderTeamSlots() {
+        slotList.innerHTML = '';
+        team.forEach(function (type, index) {
+          const span = document.createElement('span');
+          span.className = 'team-slot';
+          span.style.background = TYPE_COLORS[type] || '#666';
+          span.innerHTML = type + ' <button type="button" class="remove" aria-label="Remove">×</button>';
+          span.querySelector('.remove').addEventListener('click', function () {
+            team.splice(index, 1);
+            renderTeamSlots();
+            renderCoverage();
+          });
+          slotList.appendChild(span);
+        });
+      }
+
+      function renderCoverage() {
+        if (team.length === 0) {
+          resultsEl.innerHTML = '<p class="team-instructions">Add up to 6 types to your team to see coverage.</p>';
+          return;
+        }
+
+        // Weak to: attacking types that deal 2× or 4× to at least one of our team
+        const weakTo = [];
+        TYPE_LIST.forEach(function (attacking) {
+          for (let i = 0; i < team.length; i++) {
+            if (getMultiplier(attacking, team[i]) >= 2) {
+              weakTo.push(attacking);
+              break;
+            }
+          }
+        });
+
+        // Strong against: defending types that we deal 2× or 4× to (with at least one of our types)
+        const strongAgainst = [];
+        TYPE_LIST.forEach(function (defending) {
+          for (let i = 0; i < team.length; i++) {
+            if (getMultiplier(team[i], defending) >= 2) {
+              strongAgainst.push(defending);
+              break;
+            }
+          }
+        });
+
+        function pill(type) {
+          return '<span class="type-pill" style="background:' + (TYPE_COLORS[type] || '#666') + '">' + type + '</span>';
+        }
+        function list(types) {
+          return types.length ? types.map(pill).join('') : '<span class="none">None</span>';
+        }
+
+        resultsEl.innerHTML =
+          '<div class="coverage-block weak-to"><h3>Your team is weak to (enemy types that hit you super effectively)</h3><div class="types">' + list(weakTo) + '</div></div>' +
+          '<div class="coverage-block strong-against"><h3>Your team is strong against (types you hit super effectively)</h3><div class="types">' + list(strongAgainst) + '</div></div>';
+      }
+    })();
+
+    // =============================================================================
+    // POKÉMON LIBRARY: Game selection → List (search, A–Z) → Detail (BST + Moves).
+    // Only Pokémon obtainable in Sword/Shield: we use PokéAPI pokedexes for the
+    // sword-shield version group (Galar base + Isle of Armor + Crown Tundra),
+    // plus a curated list of Dynamax Adventures / Crown Tundra / event legendaries
+    // that may not appear in regional dexes. Moves filtered by version_group.
+    // =============================================================================
+    var POKEAPI_BASE = 'https://pokeapi.co/api/v2';
+    var LIBRARY_GAMES = {
+      sword: { name: 'Pokémon Sword', versionGroups: ['sword-shield', 'the-isle-of-armor', 'the-crown-tundra'], pokedexes: ['galar', 'isle-of-armor', 'crown-tundra'] },
+      shield: { name: 'Pokémon Shield', versionGroups: ['sword-shield', 'the-isle-of-armor', 'the-crown-tundra'], pokedexes: ['galar', 'isle-of-armor', 'crown-tundra'] }
+    };
+    // Dynamax Adventures, Crown Tundra, Isle of Armor, and event legendaries/mythicals
+    // (PokéAPI species names). Merged into the Library so they all appear.
+    var LIBRARY_EXTRA_SPECIES = [
+      'zacian', 'zamazenta', 'eternatus', 'kubfu', 'urshifu', 'calyrex', 'glastrier', 'spectrier',
+      'regieleki', 'regidrago', 'articuno', 'zapdos', 'moltres', 'zarude', 'spiritomb',
+      'mewtwo', 'raikou', 'entei', 'suicune', 'lugia', 'ho-oh', 'latias', 'latios',
+      'kyogre', 'groudon', 'rayquaza', 'uxie', 'mesprit', 'azelf', 'dialga', 'palkia',
+      'heatran', 'giratina', 'cresselia', 'tornadus', 'thundurus', 'landorus',
+      'reshiram', 'zekrom', 'kyurem', 'xerneas', 'yveltal', 'zygarde',
+      'tapu-koko', 'tapu-lele', 'tapu-bulu', 'tapu-fini', 'solgaleo', 'lunala', 'necrozma',
+      'nihilego', 'buzzwole', 'pheromosa', 'xurkitree', 'celesteela', 'kartana', 'guzzlord',
+      'stakataka', 'blacephalon', 'regirock', 'regice', 'registeel', 'regigigas',
+      'cobalion', 'terrakion', 'virizion', 'cosmog', 'cosmoem',
+      'mew', 'celebi', 'jirachi', 'keldeo', 'meltan', 'melmetal', 'zeraora',
+      'poipole', 'naganadel'
+    ];
+    // Known G-Max signature moves by base form slug. Used when G-Max forms
+    // themselves lack a moves list in the API.
+    var GMAX_SIGNATURES = {
+      'rillaboom': 'G-Max Drum Solo',
+      'cinderace': 'G-Max Fireball',
+      'inteleon': 'G-Max Hydrosnipe',
+      'urshifu-single-strike': 'G-Max One Blow',
+      'urshifu-rapid-strike': 'G-Max Rapid Flow',
+      'charizard': 'G-Max Wildfire',
+      'butterfree': 'G-Max Befuddle',
+      'pikachu': 'G-Max Volt Crash',
+      'meowth': 'G-Max Gold Rush',
+      'machamp': 'G-Max Chi Strike',
+      'gengar': 'G-Max Terror',
+      'kingler': 'G-Max Foam Burst',
+      'lapras': 'G-Max Resonance',
+      'eevee': 'G-Max Cuddle',
+      'snorlax': 'G-Max Replenish',
+      'garbodor': 'G-Max Malodor',
+      'drednaw': 'G-Max Stonesurge',
+      'coalossal': 'G-Max Volcalith',
+      'flapple': 'G-Max Tartness',
+      'appletun': 'G-Max Sweetness',
+      'sandaconda': 'G-Max Sandblast',
+      'toxtricity-amped': 'G-Max Stun Shock',
+      'toxtricity-low-key': 'G-Max Stun Shock',
+      'centiskorch': 'G-Max Centiferno',
+      'hatterene': 'G-Max Smite',
+      'grimmsnarl': 'G-Max Snooze',
+      'alcremie': 'G-Max Finale',
+      'copperajah': 'G-Max Steelsurge',
+      'duraludon': 'G-Max Depletion',
+      'orbeetle': 'G-Max Gravitas',
+      'corviknight': 'G-Max Wind Rage'
+    };
+    var libraryState = {
+      game: null,
+      list: [],
+      selectedId: null,
+      selectedSpeciesId: null,
+      formOptions: [],
+      pokemonCache: {},
+      moveCache: {},
+      movesData: null,
+      movesDataPokemonId: null
+    };
+
+
+    function showLibraryView(view) {
+      document.querySelectorAll('#page-library .library-view').forEach(function (el) { el.classList.remove('active'); });
+      var el = document.getElementById('library-' + view + '-view');
+      if (el) el.classList.add('active');
+    }
+
+    // Parse one pokedex response into { id, name } entries (species id from url).
+    function parsePokedexEntries(data) {
+      return (data.pokemon_entries || []).map(function (e) {
+        var url = e.pokemon_species && e.pokemon_species.url;
+        var id = url ? parseInt(url.replace(/.*\/(\d+)\/$/, '$1'), 10) : 0;
+        return { id: id, name: (e.pokemon_species && e.pokemon_species.name) || '' };
+      }).filter(function (p) { return p.id && p.name; });
+    }
+
+    // Fetch only Pokémon obtainable in Sword/Shield: merge Galar + Isle of Armor +
+    // Crown Tundra pokedexes, then add Dynamax Adventures / legendary extra species.
+    // List shows one entry per species (no separate form rows).
+    function fetchSwordShieldPokemonList(gameKey) {
+      var pokedexes = LIBRARY_GAMES[gameKey].pokedexes || ['galar'];
+      var dexPromises = pokedexes.map(function (dex) {
+        return fetch(POKEAPI_BASE + '/pokedex/' + dex + '/').then(function (r) { return r.json(); });
+      });
+      return Promise.allSettled(dexPromises).then(function (results) {
+        var bySpeciesId = {};
+        results.forEach(function (res) {
+          if (res.status !== 'fulfilled' || !res.value) return;
+          parsePokedexEntries(res.value).forEach(function (p) { bySpeciesId[p.id] = p; });
+        });
+        var extraPromises = LIBRARY_EXTRA_SPECIES.map(function (slug) {
+          return fetch(POKEAPI_BASE + '/pokemon-species/' + encodeURIComponent(slug) + '/')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (data && data.id && data.name) return { id: data.id, name: data.name };
+              return null;
+            })
+            .catch(function () { return null; });
+        });
+        return Promise.allSettled(extraPromises).then(function (extraResults) {
+          extraResults.forEach(function (res) {
+            if (res.status === 'fulfilled' && res.value) bySpeciesId[res.value.id] = res.value;
+          });
+          var entries = Object.keys(bySpeciesId).map(function (id) { return bySpeciesId[id]; });
+          entries.sort(function (a, b) { return a.name.localeCompare(b.name); });
+          return entries;
+        });
+      });
+    }
+
+    document.querySelectorAll('.library-game-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var game = this.getAttribute('data-game');
+        libraryState.game = game;
+        document.getElementById('library-list-title').textContent = LIBRARY_GAMES[game].name + ' – Obtainable Pokémon';
+        showLibraryView('list');
+        document.getElementById('library-list-loading').style.display = 'block';
+        document.getElementById('library-list-loading').textContent = 'Loading Pokémon...';
+        document.getElementById('library-list').innerHTML = '';
+        fetchSwordShieldPokemonList(game)
+          .then(function (entries) {
+            libraryState.list = entries;
+            document.getElementById('library-list-loading').style.display = 'none';
+            renderLibraryList('');
+          })
+          .catch(function (err) {
+            document.getElementById('library-list-loading').style.display = 'none';
+            document.getElementById('library-list').innerHTML = '<p class="library-error">Failed to load Pokémon list. Try again.</p>';
+          });
+      });
+    });
+
+    document.getElementById('library-back-to-game').addEventListener('click', function (e) {
+      e.preventDefault();
+      showLibraryView('game');
+    });
+    document.getElementById('library-back-to-list').addEventListener('click', function (e) {
+      e.preventDefault();
+      showLibraryView('list');
+      renderLibraryList((document.getElementById('library-search').value || '').trim().toLowerCase());
+    });
+
+    document.getElementById('library-search').addEventListener('input', function () {
+      renderLibraryList(this.value.trim().toLowerCase());
+    });
+
+    function renderLibraryList(query) {
+      var listEl = document.getElementById('library-list');
+      var list = libraryState.list;
+      var filtered = query
+        ? list.filter(function (p) { return p.name.toLowerCase().indexOf(query) !== -1; })
+        : list;
+      listEl.innerHTML = '';
+      filtered.forEach(function (p) {
+        var a = document.createElement('a');
+        a.href = '#';
+        a.className = 'library-list-item';
+        a.addEventListener('click', function (e) { e.preventDefault(); openLibraryDetailBySpecies(p.id); });
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'name';
+        nameSpan.textContent = (p.name || '').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        a.appendChild(nameSpan);
+        var cached = libraryState.pokemonCache[p.id];
+        if (cached && cached.types && cached.types.length) {
+          var typesWrap = document.createElement('span');
+          typesWrap.className = 'types';
+          cached.types.forEach(function (t) {
+            var typeName = (t.type && t.type.name) || '';
+            if (!typeName) return;
+            var cap = typeName.charAt(0).toUpperCase() + typeName.slice(1);
+            var pill = document.createElement('span');
+            pill.className = 'type-pill';
+            pill.style.background = TYPE_COLORS[cap] || '#888';
+            pill.style.padding = '0.2rem 0.4rem';
+            pill.style.fontSize = '0.75rem';
+            pill.textContent = cap;
+            typesWrap.appendChild(pill);
+          });
+          a.appendChild(typesWrap);
+        }
+        listEl.appendChild(a);
+      });
+    }
+
+    // Open detail by species id: load species, get all varieties (forms). Show default form;
+    // if there are 2+ forms, show them on the right like bookmarks (e.g. Urshifu Single Strike / Rapid Strike).
+    // Exclude Mega forms so we don't show Mega Abomasnow etc.
+    function openLibraryDetailBySpecies(speciesId) {
+      libraryState.selectedSpeciesId = speciesId;
+      libraryState.formOptions = [];
+      showLibraryView('detail');
+      document.getElementById('library-detail-name').textContent = '…';
+      document.getElementById('library-detail-img').src = '';
+      document.getElementById('library-detail-types').innerHTML = '';
+      document.getElementById('library-stats-table').innerHTML = '';
+      document.getElementById('library-moves-list').innerHTML = '';
+      document.getElementById('library-form-sidebar').style.display = 'none';
+      document.getElementById('library-form-options').innerHTML = '';
+      libraryState.movesData = null;
+      libraryState.movesDataPokemonId = null;
+      document.querySelectorAll('.library-tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelector('.library-tab[data-tab="bst"]').classList.add('active');
+      document.getElementById('library-panel-bst').classList.add('active');
+      document.getElementById('library-panel-moves').classList.remove('active');
+
+      fetch(POKEAPI_BASE + '/pokemon-species/' + speciesId + '/')
+        .then(function (r) { return r.json(); })
+        .then(function (species) {
+          var varieties = species.varieties || [];
+          var forms = [];
+          varieties.forEach(function (v) {
+            var url = v.pokemon && v.pokemon.url;
+            if (!url) return;
+            var name = (v.pokemon && v.pokemon.name) || '';
+            if (/mega/i.test(name)) return;
+            var match = url.match(/\/(\d+)\/$/);
+            var pid = match ? parseInt(match[1], 10) : 0;
+            if (pid && name) forms.push({ id: pid, name: name, isDefault: v.is_default });
+          });
+          if (forms.length === 0) {
+            document.getElementById('library-detail-name').textContent = 'Failed to load';
+            return;
+          }
+          var defaultForm = forms.find(function (f) { return f.isDefault; }) || forms[0];
+          libraryState.formOptions = forms;
+          libraryState.selectedId = defaultForm.id;
+          renderFormSidebar(defaultForm.id);
+          loadAndRenderPokemon(defaultForm.id, speciesId);
+        })
+        .catch(function () {
+          document.getElementById('library-detail-name').textContent = 'Failed to load';
+        });
+    }
+
+    function loadAndRenderPokemon(pokemonId, speciesId) {
+      function afterRender() {
+        var movesTabActive = document.querySelector('.library-tab[data-tab="moves"].active');
+        if (movesTabActive) {
+          libraryState.movesData = null;
+          libraryState.movesDataPokemonId = null;
+          loadLibraryMoves();
+        }
+      }
+      if (libraryState.pokemonCache[pokemonId]) {
+        renderLibraryDetail(libraryState.pokemonCache[pokemonId]);
+        if (speciesId != null) libraryState.pokemonCache[speciesId] = libraryState.pokemonCache[pokemonId];
+        afterRender();
+        return;
+      }
+      fetch(POKEAPI_BASE + '/pokemon/' + pokemonId + '/')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          libraryState.pokemonCache[pokemonId] = data;
+          if (speciesId != null) libraryState.pokemonCache[speciesId] = data;
+          renderLibraryDetail(data);
+          afterRender();
+        })
+        .catch(function () {
+          document.getElementById('library-detail-name').textContent = 'Failed to load';
+        });
+    }
+
+    function renderFormSidebar(activePokemonId) {
+      var options = libraryState.formOptions;
+      var sidebar = document.getElementById('library-form-sidebar');
+      var container = document.getElementById('library-form-options');
+      container.innerHTML = '';
+      if (options.length < 2) {
+        sidebar.style.display = 'none';
+        return;
+      }
+      sidebar.style.display = 'block';
+      options.forEach(function (form) {
+        var label = (form.name || '').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'library-form-option' + (form.id === activePokemonId ? ' active' : '');
+        btn.textContent = label;
+        btn.addEventListener('click', function () {
+          libraryState.selectedId = form.id;
+          document.querySelectorAll('#library-form-options .library-form-option').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          loadAndRenderPokemon(form.id, null);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function openLibraryDetail(pokemonId) {
+      libraryState.selectedId = pokemonId;
+      libraryState.selectedSpeciesId = null;
+      libraryState.formOptions = [];
+      showLibraryView('detail');
+      document.getElementById('library-detail-name').textContent = '…';
+      document.getElementById('library-detail-img').src = '';
+      document.getElementById('library-detail-types').innerHTML = '';
+      document.getElementById('library-stats-table').innerHTML = '';
+      document.getElementById('library-moves-list').innerHTML = '';
+      document.getElementById('library-form-sidebar').style.display = 'none';
+      document.getElementById('library-form-options').innerHTML = '';
+      libraryState.movesData = null;
+      libraryState.movesDataPokemonId = null;
+      document.querySelectorAll('.library-tab').forEach(function (t) { t.classList.remove('active'); });
+      document.querySelector('.library-tab[data-tab="bst"]').classList.add('active');
+      document.getElementById('library-panel-bst').classList.add('active');
+      document.getElementById('library-panel-moves').classList.remove('active');
+
+      if (libraryState.pokemonCache[pokemonId]) {
+        renderLibraryDetail(libraryState.pokemonCache[pokemonId]);
+        return;
+      }
+      fetch(POKEAPI_BASE + '/pokemon/' + pokemonId + '/')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          libraryState.pokemonCache[pokemonId] = data;
+          renderLibraryDetail(data);
+        })
+        .catch(function () {
+          document.getElementById('library-detail-name').textContent = 'Failed to load';
+        });
+    }
+
+    function renderLibraryDetail(pokemon) {
+      var name = (pokemon.name || '').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      document.getElementById('library-detail-name').textContent = name;
+      var img = pokemon.sprites && pokemon.sprites.other && pokemon.sprites.other['official-artwork'] && pokemon.sprites.other['official-artwork'].front_default;
+      if (!img && pokemon.sprites) img = pokemon.sprites.front_default;
+      var imgEl = document.getElementById('library-detail-img');
+      imgEl.src = img || '';
+      imgEl.style.display = img ? 'block' : 'none';
+
+      var typesEl = document.getElementById('library-detail-types');
+      typesEl.innerHTML = '';
+      (pokemon.types || []).forEach(function (t) {
+        var typeName = (t.type && t.type.name) || '';
+        if (!typeName) return;
+        var cap = typeName.charAt(0).toUpperCase() + typeName.slice(1);
+        var span = document.createElement('span');
+        span.className = 'library-detail-type-pill';
+        span.style.background = TYPE_COLORS[cap] || '#888';
+        span.textContent = cap;
+        typesEl.appendChild(span);
+      });
+
+      var stats = pokemon.stats || [];
+      var statNames = { hp: 'HP', attack: 'Attack', defense: 'Defense', 'special-attack': 'Special Attack', 'special-defense': 'Special Defense', speed: 'Speed' };
+      var total = 0;
+      var table = document.getElementById('library-stats-table');
+      table.innerHTML = '';
+      stats.forEach(function (s) {
+        var base = s.base_stat || 0;
+        total += base;
+        var row = document.createElement('tr');
+        var label = statNames[s.stat && s.stat.name] || (s.stat && s.stat.name) || '—';
+        row.innerHTML = '<th>' + label + '</th><td>' + base + '</td>';
+        table.appendChild(row);
+      });
+      var bstRow = document.createElement('tr');
+      bstRow.className = 'bst-row';
+      bstRow.innerHTML = '<th>Base Stat Total (BST)</th><td>' + total + '</td>';
+      table.appendChild(bstRow);
+    }
+
+    document.querySelectorAll('.library-tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var tab = this.getAttribute('data-tab');
+        document.querySelectorAll('.library-tab').forEach(function (t) { t.classList.remove('active'); });
+        document.querySelector('.library-tab[data-tab="' + tab + '"]').classList.add('active');
+        document.querySelectorAll('#page-library .library-panel').forEach(function (p) { p.classList.remove('active'); });
+        document.getElementById('library-panel-' + tab).classList.add('active');
+        if (tab === 'moves') loadLibraryMoves();
+      });
+    });
+
+    function loadLibraryMoves() {
+      var id = libraryState.selectedId;
+      var pokemon = libraryState.pokemonCache[id];
+      if (!pokemon) return;
+      var listEl = document.getElementById('library-moves-list');
+      var loadingEl = document.getElementById('library-moves-loading');
+      var filtersEl = document.getElementById('library-moves-filters');
+
+      if (libraryState.movesData && libraryState.movesDataPokemonId === id) {
+        loadingEl.style.display = 'none';
+        filtersEl.style.display = 'flex';
+        renderMovesListFiltered();
+        return;
+      }
+
+      var versionGroups = libraryState.game && LIBRARY_GAMES[libraryState.game] && LIBRARY_GAMES[libraryState.game].versionGroups;
+      if (!versionGroups || !versionGroups.length) versionGroups = ['sword-shield', 'the-isle-of-armor', 'the-crown-tundra'];
+
+      var moves = (pokemon.moves || []).filter(function (m) {
+        var vgd = m.version_group_details || [];
+        return vgd.some(function (v) {
+          var vgName = v.version_group && v.version_group.name;
+          return vgName && versionGroups.indexOf(vgName) !== -1;
+        });
+      });
+      var uniqueMoves = [];
+      var seen = {};
+      moves.forEach(function (m) {
+        var name = m.move && m.move.name;
+        if (name && !seen[name]) { seen[name] = true; uniqueMoves.push({ name: name, url: m.move.url }); }
+      });
+
+      listEl.innerHTML = '';
+      loadingEl.style.display = 'block';
+      filtersEl.style.display = 'none';
+
+      function fetchMove(url) {
+        if (libraryState.moveCache[url]) return Promise.resolve(libraryState.moveCache[url]);
+        return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+          libraryState.moveCache[url] = data;
+          return data;
+        });
+      }
+
+      var batchSize = 20;
+      var allMoves = [];
+
+      function nextBatch(start) {
+        var batch = uniqueMoves.slice(start, start + batchSize);
+        if (batch.length === 0) {
+          allMoves.sort(function (a, b) {
+            var powA = a.power != null ? a.power : -1;
+            var powB = b.power != null ? b.power : -1;
+            if (powB !== powA) return powB - powA;
+            var statusOrder = { status: 2, special: 1, physical: 0 };
+            var catA = (a.damage_class && a.damage_class.name) || 'status';
+            var catB = (b.damage_class && b.damage_class.name) || 'status';
+            var orderA = statusOrder[catA] != null ? statusOrder[catA] : 2;
+            var orderB = statusOrder[catB] != null ? statusOrder[catB] : 2;
+            if (orderA !== orderB) return orderA - orderB;
+            return (a.name || '').localeCompare(b.name || '');
+          });
+          libraryState.movesData = allMoves;
+          libraryState.movesDataPokemonId = id;
+          loadingEl.style.display = 'none';
+          filtersEl.style.display = 'flex';
+          initMovesFiltersOnce();
+          renderMovesListFiltered();
+          return;
+        }
+        Promise.all(batch.map(function (m) { return fetchMove(m.url); }))
+          .then(function (results) {
+            results.forEach(function (data) { allMoves.push(data); });
+            nextBatch(start + batchSize);
+          })
+          .catch(function () {
+            loadingEl.style.display = 'none';
+            listEl.innerHTML = '<p class="library-error">Failed to load some moves.</p>';
+          });
+      }
+      nextBatch(0);
+    }
+
+    var movesFiltersInitialized = false;
+    function initMovesFiltersOnce() {
+      if (movesFiltersInitialized) return;
+      movesFiltersInitialized = true;
+      var typeSelect = document.getElementById('library-moves-type');
+      if (typeSelect && typeSelect.options.length <= 1) {
+        TYPE_LIST.forEach(function (t) {
+          var opt = document.createElement('option');
+          opt.value = t.toLowerCase();
+          opt.textContent = t;
+          typeSelect.appendChild(opt);
+        });
+      }
+      document.getElementById('library-moves-search').addEventListener('input', renderMovesListFiltered);
+      document.getElementById('library-moves-type').addEventListener('change', renderMovesListFiltered);
+      document.querySelectorAll('.library-moves-cat-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.library-moves-cat-btn').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          renderMovesListFiltered();
+        });
+      });
+    }
+
+    function renderMovesListFiltered() {
+      var listEl = document.getElementById('library-moves-list');
+      listEl.innerHTML = '';
+      if (!libraryState.movesData || libraryState.movesDataPokemonId !== libraryState.selectedId) return;
+
+      var query = (document.getElementById('library-moves-search').value || '').trim().toLowerCase();
+      var typeFilter = (document.getElementById('library-moves-type').value || '').toLowerCase();
+      var catBtn = document.querySelector('.library-moves-cat-btn.active');
+      var categoryFilter = (catBtn && catBtn.getAttribute('data-category')) || '';
+
+      var filtered = libraryState.movesData.filter(function (data) {
+        var name = (data.name || '').toLowerCase().replace(/-/g, ' ');
+        if (query && name.indexOf(query) === -1) return false;
+        var moveType = (data.type && data.type.name) || '';
+        if (typeFilter && moveType !== typeFilter) return false;
+        var cat = (data.damage_class && data.damage_class.name) || 'status';
+        if (categoryFilter && cat !== categoryFilter) return false;
+        return true;
+      });
+      var isGmax = function (data) { return (data.name || '').toLowerCase().indexOf('g-max-') === 0; };
+      var gmaxMoves = libraryState.movesData.filter(function (data) {
+        if (!isGmax(data)) return false;
+        var name = (data.name || '').toLowerCase().replace(/-/g, ' ');
+        if (query && name.indexOf(query) === -1) return false;
+        var moveType = (data.type && data.type.name) || '';
+        if (typeFilter && moveType !== typeFilter) return false;
+        return true;
+      });
+      var pokemon = libraryState.pokemonCache[libraryState.selectedId];
+      var formLabel = '';
+      if (pokemon && pokemon.name) {
+        var parts = pokemon.name.split('-');
+        if (parts.length > 1) formLabel = parts.slice(1).map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(' ');
+      }
+
+      // If this is a G-Max form and it has no G-Max move in the API list,
+      // inject a synthetic G-Max signature move based on known mappings.
+      if (gmaxMoves.length === 0 && pokemon && /gmax/i.test(pokemon.name || '')) {
+        var baseSlug = (pokemon.name || '').toLowerCase().replace(/-gmax.*/, '');
+        var sig = GMAX_SIGNATURES[baseSlug];
+        if (sig) {
+          var moveType = (pokemon.types && pokemon.types[0] && pokemon.types[0].type && pokemon.types[0].type.name) || '';
+          var sigLower = sig.toLowerCase();
+          if ((!typeFilter || moveType === typeFilter) &&
+              (!query || sigLower.indexOf(query) !== -1)) {
+            gmaxMoves.push({
+              name: sigLower.replace(/ /g, '-'),
+              type: { name: moveType },
+              damage_class: { name: 'special' },
+              _gmaxDisplayName: sig
+            });
+          }
+        }
+      }
+
+      var filteredNoGmax = filtered.filter(function (data) { return !isGmax(data); });
+
+      var order = ['gmax', 'physical', 'special', 'status'];
+      var sections = { gmax: gmaxMoves, physical: [], special: [], status: [] };
+      filteredNoGmax.forEach(function (data) {
+        var cat = (data.damage_class && data.damage_class.name) || 'status';
+        if (sections[cat]) sections[cat].push(data);
+      });
+
+      order.forEach(function (cat) {
+        var list = sections[cat] || [];
+        if (list.length === 0) return;
+        var title = document.createElement('h3');
+        title.className = 'library-moves-section-title';
+        var sectionName = cat === 'gmax' ? 'G-Max (signature)' : cat.charAt(0).toUpperCase() + cat.slice(1);
+        title.textContent = sectionName + ' (' + list.length + ')';
+        listEl.appendChild(title);
+        list.forEach(function (data) {
+          var typeName = (data.type && data.type.name) || '';
+          var capType = typeName.charAt(0).toUpperCase() + typeName.slice(1);
+          var power = data.power != null ? data.power : '—';
+          var damageClass = (data.damage_class && data.damage_class.name) || 'status';
+          var category = damageClass.charAt(0).toUpperCase() + damageClass.slice(1);
+          var displayName;
+          if (cat === 'gmax') {
+            if (data._gmaxDisplayName) {
+              displayName = data._gmaxDisplayName;
+            } else if (formLabel) {
+              displayName = 'G-Max ' + formLabel;
+            } else if (pokemon && pokemon.name) {
+              var base = pokemon.name.split('-')[0] || '';
+              var baseCap = base ? base.charAt(0).toUpperCase() + base.slice(1) : 'Move';
+              displayName = 'G-Max ' + baseCap;
+            } else {
+              displayName = 'G-Max Move';
+            }
+          } else {
+            displayName = (data.name || '').replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+          }
+          var card = document.createElement('div');
+          card.className = 'library-move-card' + (cat === 'gmax' ? ' gmax-card' : '');
+          if (cat !== 'gmax') card.style.borderLeftColor = TYPE_COLORS[capType] || '#888';
+          card.innerHTML = '<div class="move-name">' + displayName + '</div>' +
+            '<div class="move-meta">' + (cat === 'gmax' ? 'G-Max signature' : capType + ' · ' + category + (power !== '—' ? ' · ' + power + ' power' : '')) + '</div>';
+          listEl.appendChild(card);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
